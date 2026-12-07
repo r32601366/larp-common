@@ -268,6 +268,34 @@ extern "system" fn enumerate(
     S_OK
 }
 
+/// The player's locale (BCP-47, as "fr-FR"): the host user's, which the
+/// title picks its language from (text and speech). Without it the title
+/// falls back to English whatever the host's language.
+// shortcut: the console picks the one of the package's languages that best
+// matches the user's; the package's languages are not known here.
+pub fn user_locale() -> String {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
+        let mut name = [0u16; 85];
+        // SAFETY: a buffer of `LOCALE_NAME_MAX_LENGTH` characters.
+        let len = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
+        if len > 1 {
+            return String::from_utf16_lossy(&name[..len as usize - 1]);
+        }
+    }
+    "en-US".into()
+}
+
+extern "system" fn get_user_locale(_: This, size: usize, buffer: *mut u8) -> HRESULT {
+    let locale = user_locale();
+    static LOGGED: std::sync::Once = std::sync::Once::new();
+    LOGGED.call_once(|| {
+        tracing::info!(locale = %locale, "the player's locale given to the title (it picks its language, speech included, from it)");
+    });
+    put_string(&locale, size, buffer, std::ptr::null_mut())
+}
+
 static VTABLE: Methods<40> = Methods([
     missing::<0> as *const (),
     add_ref as *const (),
@@ -280,7 +308,7 @@ static VTABLE: Methods<40> = Methods([
     missing::<8> as *const (),          // 0x40 update a monitor
     register_progress as *const (),     // 0x48
     missing::<10> as *const (),         // 0x50 unregister it
-    missing::<11> as *const (),         // 0x58 user locale
+    get_user_locale as *const (),       // 0x58 user locale
     find_availability as *const (),     // 0x60
     missing::<13> as *const (),         // 0x68 enumerate chunk availability
     change_order as *const (),          // 0x70
