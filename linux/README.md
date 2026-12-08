@@ -44,7 +44,7 @@ Options:
 - `LARP_COMMON_EXE=/path/to/larp.exe ./setup.sh ...`: use an exe you built yourself. `libc++.dll` and `libunwind.dll` are taken from beside it when present.
 - `--no-d3dcompiler`: skip installing `d3dcompiler_47` (only host ray tracing needs it).
 
-Every file the script downloads from the release is checked against the SHA-256 sums pinned in `linux/assets-v0.3.sha256`; any mismatch stops the install.
+Every file the script downloads from the release is checked against the SHA-256 sums pinned in `linux/assets-v0.4.sha256`; any mismatch stops the install.
 
 What the script does:
 

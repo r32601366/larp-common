@@ -5,7 +5,7 @@
 #                      (needs cargo with the x86_64-pc-windows-gnullvm target and llvm-mingw on PATH)
 #   LARP_COMMON_EXE=.. use an exe you built yourself (libc++.dll/libunwind.dll are taken from beside it
 #                      when present, else from the release)
-# Every downloaded file is checked against linux/assets-v0.3.sha256.
+# Every downloaded file is checked against linux/assets-v0.4.sha256.
 set -euo pipefail
 DEST=$HOME/Games/larp-common; GAME=""; SAVE=""; BUILD=0; D3DCOMPILER=1
 while [ $# -gt 0 ]; do
@@ -17,14 +17,14 @@ while [ $# -gt 0 ]; do
         *) DEST=$1; shift ;;
     esac
 done
-REL=${LARP_COMMON_RELEASE:-https://github.com/r32601366/larp-common/releases/download/v0.3}
+REL=${LARP_COMMON_RELEASE:-https://github.com/r32601366/larp-common/releases/download/v0.4}
 SL_TAG=${SL_TAG:-v2.14.16}
 # A Forgejo server that requires sign-in: FORGEJO_TOKEN=<access token> ./setup.sh ...
 AUTH=(); [ -n "${FORGEJO_TOKEN:-}" ] && AUTH=(-H "Authorization: token $FORGEJO_TOKEN")
 for t in curl unzip umu-run; do command -v $t > /dev/null || { echo "missing: $t (see README)"; exit 1; }; done
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-SUMS="$HERE/assets-v0.3.sha256"
+SUMS="$HERE/assets-v0.4.sha256"
 mkdir -p "$DEST"/{bin/streamline,cache,data,logs}
 cd "$DEST"
 
@@ -53,7 +53,7 @@ if [ -n "${LARP_COMMON_EXE:-}" ]; then
         [ -f bin/$d ] || { [ -f "$(dirname "$LARP_COMMON_EXE")/$d" ] && cp "$(dirname "$LARP_COMMON_EXE")/$d" bin/; } || fetch $d
     done
 else
-    echo "== larp-common.exe and its runtime DLLs (release v0.3, SHA-256 pinned)"
+    echo "== larp-common.exe and its runtime DLLs (release v0.4, SHA-256 pinned)"
     for f in larp-common.exe libc++.dll libunwind.dll; do fetch $f; done
 fi
 echo "== patched vkd3d-proton (patches: vkd3d-proton-patches.diff in the release) and replacement shaders"
