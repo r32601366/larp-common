@@ -44,7 +44,7 @@ Options:
 - `LARP_COMMON_EXE=/path/to/larp.exe ./setup.sh ...`: use an exe you built yourself. `libc++.dll` and `libunwind.dll` are taken from beside it when present.
 - `--no-d3dcompiler`: skip installing `d3dcompiler_47` (only host ray tracing needs it).
 
-Every file the script downloads from the release is checked against the SHA-256 sums pinned in `linux/assets-v0.4.sha256`; any mismatch stops the install.
+Every file the script downloads from the release is checked against the SHA-256 sums pinned in `linux/assets-v0.5.sha256`; any mismatch stops the install.
 
 What the script does:
 
@@ -73,7 +73,9 @@ What the script does:
 - Later starts are fast: the cache is in `cache/`.
 - Every new version of the exe compiles everything again.
 
-## 4. Controls (as in Darner)
+## 4. Controls
+
+Upstream larp now starts with its **Classic PC** layout when your `controls.ini` binds nothing. Pick the layout in **F10 → Controls** (Classic PC or Modern PC); the table below is the older Darner-style layout. If the key shown on screen is not the key that works (larp draws one key per gamepad button), try truekeys, section 8.
 
 | Action | Key |
 |---|---|
@@ -116,10 +118,75 @@ Mouse sensitivity: `LARP_MOUSE_SENS=1.5 ./run.sh` (a multiplier, default 1.0) or
 
 | Part | Source |
 |---|---|
-| larp | https://github.com/gamingwithhomie/larp (GPL), "CNF" build |
+| larp | https://github.com/larpcity/larp (GPL), "CNF" build |
+| truekeys (optional, section 8) | https://github.com/FiveNine/truekeys (MIT), downloaded from its own release by `truekeys.sh` |
 | Darner features | Darner, the GPL layer by TrustNo1. Ported files: `crates/larp-hle/src/mousehook.rs` and the files around it (credits at the top of each file). |
 | vkd3d-proton | master `71cae09` (LGPL-2.1) + our patches (an empty pipeline library is accepted, ReBAR lock). The patches are in the release: `vkd3d-proton-patches.diff`. |
 | NVIDIA Streamline / DLSS | downloaded from NVIDIA by `setup.sh`, under NVIDIA's license |
 
 Building it yourself (Windows cross-build from Linux with llvm-mingw):
 `RUSTFLAGS="-C link-arg=-luuid" cargo build --release -p larp --target x86_64-pc-windows-gnullvm`. Then copy `libc++.dll` and `libunwind.dll` from llvm-mingw next to the exe. The replacement shaders need `dxc`, or the already-compiled `.dxil` files in `target/shader-replace/`.
+
+## 8. Experimental: truekeys (real keyboard controls and correct key prompts)
+
+[truekeys](https://github.com/FiveNine/truekeys) is a separate keyboard and mouse mod by another author. Each key sends the game's own action for what you are doing (on foot, driving, flying, in a menu), and the prompts on screen show **the key that really works**. With larp alone, the keyboard pretends to be a gamepad, so a prompt can show the wrong key (for example Space on a screen where Enter confirms).
+
+It is **experimental** here: tested on one PC (RTX 5070 Ti, CachyOS). Your game folder is **never modified**.
+
+### How it works
+
+truekeys has to replace one file next to the game's exe (`amd_fidelityfx_loader_xbox.dll`). Instead of touching your game folder, `truekeys.sh` makes a **mirror folder** inside your larp-common install, `game-truekeys/`:
+
+- every file of the game there is a **link** to the real file (no copy, no extra disk space);
+- only the replaced DLL and truekeys' own files are real files there.
+
+`run.sh truekeys` starts the game from that mirror. Plain `run.sh` keeps starting it from your real game folder, without truekeys.
+
+### Install (5 minutes)
+
+You need a working larp-common install first (sections 2 and 3). Then, from the `linux` folder of this repository:
+
+```sh
+./truekeys.sh ~/Games/larp-common
+```
+
+Use the folder you gave to `setup.sh` if it is not `~/Games/larp-common`. The script:
+
+1. makes the mirror folder `~/Games/larp-common/game-truekeys`;
+2. downloads the truekeys **v0.1.9** Linux installer from its official GitHub release and checks its SHA-256 (it stops if the file is not the expected one);
+3. runs that installer on the mirror. It checks that your game is the build truekeys supports, then writes `truekeys.ini` (your keys) and the key icons.
+
+If your install is older than v0.5, update `run.sh` first: run `setup.sh` again, or copy `linux/run.sh` into your install folder.
+
+### Play
+
+```sh
+~/Games/larp-common/run.sh truekeys      # with truekeys
+~/Games/larp-common/run.sh               # without truekeys, as before
+```
+
+The `s` option still works: `run.sh s truekeys`. Saves and the shader cache are shared between the two.
+
+### Change your keys
+
+Open `~/Games/larp-common/game-truekeys/truekeys.ini` in a text editor. The file explains its own format. Saved changes apply within a second while the game runs (except the `[native]` section: change it with the game closed). The full list of actions and an interactive map are on the [truekeys page](https://github.com/FiveNine/truekeys).
+
+Good to know:
+
+- truekeys' default keys are **not** larp's Classic PC keys. For example 1 to 6 pick weapon classes, and **Alt** opens a pressure meter for things that need a half-pressed trigger (gym, revving).
+- `run.sh truekeys` turns larp's own key prompts off (`LARP_PROMPTS=xbox`), so you do not get two kinds of key icons.
+- A gamepad does nothing while truekeys runs (`host_pad = ignore` in `truekeys.ini`). To play with a gamepad, start without truekeys.
+
+### If something goes wrong
+
+| Symptom | What to do |
+|---|---|
+| `run.sh truekeys` says truekeys is not installed | Run `./truekeys.sh` (section above). |
+| Prompts still show gamepad buttons | Check that `game-truekeys/input_icons_truekeys.gfx` exists, and look at `game-truekeys/truekeys.log`. |
+| The mouse does not turn the camera | Click once in the game window. `game-truekeys/truekeys-run1.log` says whether mouse input arrives. |
+| Anything else | Start without truekeys (`run.sh`) to see whether the problem is truekeys. Report truekeys problems to [its project](https://github.com/FiveNine/truekeys/issues), with `truekeys.log` and `truekeys-run*.log`. |
+
+### Update or remove
+
+- **Update truekeys:** a new `truekeys.sh` from a newer larp-common release pins the newer truekeys version; run it again. It keeps the keys you changed.
+- **Remove:** `./truekeys.sh ~/Games/larp-common --remove`. It deletes the mirror folder only (the links, not your game) and keeps your keys as `truekeys.ini.bak`.

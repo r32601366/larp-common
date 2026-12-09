@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# Starts larp-common under Proton (umu-run). Usage: ./run.sh [s] [intro]
-#   s = Xbox Series S (default Series X); intro = keep the intro video.
+# Starts larp-common under Proton (umu-run). Usage: ./run.sh [s] [intro] [truekeys]
+#   s = Xbox Series S (default Series X); intro = keep the intro video; truekeys = with truekeys (linux/truekeys.sh).
 # Variables: PROTONPATH (default: proton-cachyos-slr if installed, else UMU-Proton downloaded by umu),
 #   LARP_FG_BACKEND=streamline|ngx, LARP_FRAME_RATE=30|40|60; see docs/environment-variables.md for the rest.
 set -u
 D="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 w() { printf 'Z:%s' "$(printf '%s' "$1" | tr '/' '\\')"; }
 GAME_DIR=$(cat "$D/game-dir.txt")
+# truekeys (experimental, see linux/truekeys.sh): the game from the mirror folder, larp's own key prompts off.
+if [[ " $* " == *" truekeys "* ]]; then
+    [ -f "$D/game-truekeys/game_scarlett_master.exe" ] || { echo "truekeys is not installed: run linux/truekeys.sh $D"; exit 1; }
+    GAME_DIR="$D/game-truekeys"
+    export LARP_PROMPTS=xbox
+fi
 export WINEPREFIX=${WINEPREFIX:-$D/prefix} GAMEID=umu-default
 if [ -z "${PROTONPATH:-}" ] && [ -d /usr/share/steam/compatibilitytools.d/proton-cachyos-slr ]; then
     export PROTONPATH=/usr/share/steam/compatibilitytools.d/proton-cachyos-slr
