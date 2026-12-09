@@ -12,6 +12,8 @@ if [[ " $* " == *" truekeys "* ]]; then
     [ -f "$D/game-truekeys/game_scarlett_master.exe" ] || { echo "truekeys is not installed: run linux/truekeys.sh $D"; exit 1; }
     GAME_DIR="$D/game-truekeys"
     export LARP_PROMPTS=xbox
+    # larp's direct mouse camera would turn the camera too; as a stick it goes to the gamepad, which truekeys ignores.
+    export LARP_MOUSE_CAMERA=stick
 fi
 export WINEPREFIX=${WINEPREFIX:-$D/prefix} GAMEID=umu-default
 if [ -z "${PROTONPATH:-}" ] && [ -d /usr/share/steam/compatibilitytools.d/proton-cachyos-slr ]; then

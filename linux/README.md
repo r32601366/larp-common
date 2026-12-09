@@ -175,6 +175,7 @@ Good to know:
 
 - truekeys' default keys are **not** larp's Classic PC keys. For example 1 to 6 pick weapon classes, and **Alt** opens a pressure meter for things that need a half-pressed trigger (gym, revving).
 - `run.sh truekeys` turns larp's own key prompts off (`LARP_PROMPTS=xbox`), so you do not get two kinds of key icons.
+- `run.sh truekeys` also hands the mouse camera to truekeys alone (`LARP_MOUSE_CAMERA=stick`: larp's mouse becomes a stick, which truekeys ignores). Mouse speed is then set in `truekeys.ini`, section `[mouse]` (`sensitivity`, `aim_sensitivity`, `vehicle_sensitivity`), not in larp's F10 menu.
 - A gamepad does nothing while truekeys runs (`host_pad = ignore` in `truekeys.ini`). To play with a gamepad, start without truekeys.
 
 ### If something goes wrong
