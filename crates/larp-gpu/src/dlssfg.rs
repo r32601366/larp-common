@@ -1411,12 +1411,6 @@ impl Midframe {
     }
 }
 
-impl Drop for Presenting {
-    fn drop(&mut self) {
-        MIDFRAME_TARGET.store(0, Release);
-    }
-}
-
 /// Called on the graphics submission thread right after a batch of `n_lists`
 /// command lists has been sent to `GRAPHICS` (with no `Host` lock held).
 /// When `LARP_FG_MIDFRAME` is active and `Kept(N)` is still waiting while Frame N+1
@@ -1492,6 +1486,7 @@ fn wake_pacer() {
 
 impl Drop for Presenting {
     fn drop(&mut self) {
+        MIDFRAME_TARGET.store(0, Release);
         if !self.event.is_invalid() {
             // SAFETY: `self.event` is owned by `Presenting` and unused after drop.
             unsafe {
