@@ -324,7 +324,7 @@ pub(crate) fn card_hash_bytes(size: u64) -> u64 {
 /// `LARP_UMA_SINGLE_COPY=1`: opt-in single-copy shadow buffers on UMA hosts.
 fn uma_single_copy() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("LARP_UMA_SINGLE_COPY").is_some_and(|v| v == "1"))
+    *ON.get_or_init(|| larp_core::switch::on("LARP_UMA_SINGLE_COPY"))
 }
 
 /// A buffer of `size` bytes in the card's memory for a title buffer's

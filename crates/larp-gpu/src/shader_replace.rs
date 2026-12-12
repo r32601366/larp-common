@@ -207,6 +207,15 @@ static READ_IDENTITY: OnceLock<[u8; 32]> = OnceLock::new();
 pub(crate) fn identity() -> [u8; 32] {
     let mut hash = blake3::Hasher::new();
     hash.update(&[u8::from(switched_off())]);
+    // The hashes `read` leaves to the translated game shaders.
+    let native = std::env::var("LARP_NATIVE_SHADERS").unwrap_or_default();
+    let mut native: Vec<&str> = native.split_ascii_whitespace().collect();
+    native.sort_unstable();
+    native.dedup();
+    for hash_name in native {
+        hash.update(hash_name.as_bytes());
+        hash.update(&[0]);
+    }
     match FOLDER.get() {
         None => {
             hash.update(b"unopened");
@@ -303,15 +312,17 @@ fn entry(hash: &str, stage: &str) -> Option<&'static File> {
     files().get(&(hash, stage))
 }
 
+/// The build of a replacement for the host's view heap. Every 1M-slot build
+/// has the portable heap's null, title-end and heap-view slots built in, so on
+/// the wide heap (`LARP_VIEW_HEAP=uncapped`) only a `heap-2097152` build is
+/// usable: without one the program is the translation's.
 fn pick_heap_variant<'a>(hash: &str, stage: &str, file: &'a File) -> Option<&'a File> {
     if larp_shader::emit::view_heap_limit() == (1 << 21) - 1 {
-        if let Some(wide) = file.wide.as_deref() {
-            return Some(wide);
+        if file.wide.is_none() {
+            let lighting = needs_wide_lighting_variant(hash);
+            tracing::debug!(hash, stage, lighting, "shader replacement: no wide-heap build, the translation is used");
         }
-        if stage == "compute" && needs_wide_lighting_variant(hash) {
-            tracing::debug!(hash, "shader replacement: using the translation for the wide view heap");
-            return None;
-        }
+        return file.wide.as_deref();
     }
     Some(file)
 }
